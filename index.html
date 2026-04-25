@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Todo</title>
+  <style>
+    :root {
+      --color-work: #4A90D9;
+      --color-personal: #E8875A;
+      --color-study: #5BAD8F;
+      --color-bg: #f5f5f5;
+      --color-card: #ffffff;
+      --color-text: #333333;
+      --color-text-muted: #999999;
+      --color-border: #e0e0e0;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text);
+      padding: 16px;
+    }
+
+    .container { max-width: 600px; margin: 0 auto; }
+
+    /* Header */
+    header { text-align: center; padding: 24px 0 20px; }
+    header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; }
+
+    /* Progress Area */
+    .progress-area {
+      background: var(--color-card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--color-border);
+    }
+
+    .progress-summary {
+      font-size: 0.9rem;
+      color: var(--color-text-muted);
+      margin-bottom: 10px;
+    }
+
+    .progress-bar-wrap {
+      background: #eee;
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--color-work);
+      transition: width 0.3s ease;
+    }
+
+    .progress-categories {
+      display: flex;
+      gap: 12px;
+    }
+
+    .progress-cat {
+      flex: 1;
+      font-size: 0.8rem;
+    }
+
+    .progress-cat-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      color: var(--color-text-muted);
+    }
+
+    .progress-cat-label span:first-child { font-weight: 600; }
+
+    .progress-cat-bar-wrap {
+      background: #eee;
+      border-radius: 4px;
+      height: 5px;
+      overflow: hidden;
+    }
+
+    .progress-cat-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-cat[data-cat="work"] .progress-cat-label span:first-child { color: var(--color-work); }
+    .progress-cat[data-cat="work"] .progress-cat-bar-fill { background: var(--color-work); }
+    .progress-cat[data-cat="personal"] .progress-cat-label span:first-child { color: var(--color-personal); }
+    .progress-cat[data-cat="personal"] .progress-cat-bar-fill { background: var(--color-personal); }
+    .progress-cat[data-cat="study"] .progress-cat-label span:first-child { color: var(--color-study); }
+    .progress-cat[data-cat="study"] .progress-cat-bar-fill { background: var(--color-study); }
+
+    /* Input Area */
+    .input-area {
+      background: var(--color-card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--color-border);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .input-area input[type="text"] {
+      flex: 1 1 200px;
+      padding: 10px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-area input[type="text"]:focus { border-color: var(--color-work); }
+
+    .input-area select {
+      padding: 10px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      background: white;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .input-area button {
+      padding: 10px 20px;
+      background: var(--color-work);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .input-area button:hover { opacity: 0.85; }
+
+    /* Filter Tabs */
+    .filter-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+
+    .filter-tabs button {
+      padding: 8px 16px;
+      border: 1px solid var(--color-border);
+      border-radius: 20px;
+      background: var(--color-card);
+      color: var(--color-text-muted);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-tabs button.active { color: white; font-weight: 600; }
+    .filter-tabs button[data-filter="all"].active      { background: var(--color-work);     border-color: var(--color-work); }
+    .filter-tabs button[data-filter="work"].active     { background: var(--color-work);     border-color: var(--color-work); }
+    .filter-tabs button[data-filter="personal"].active { background: var(--color-personal); border-color: var(--color-personal); }
+    .filter-tabs button[data-filter="study"].active    { background: var(--color-study);    border-color: var(--color-study); }
+
+    /* Actions Row */
+    .actions-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      justify-content: flex-end;
+    }
+
+    .actions-row button {
+      padding: 6px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      background: white;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--color-text-muted);
+    }
+
+    .clear-done-btn { border-color: #e05555; color: #e05555; }
+    .clear-done-btn:hover { background: #e05555; color: white; }
+    .export-btn:hover { border-color: var(--color-work); color: var(--color-work); }
+    .import-btn:hover { border-color: var(--color-study); color: var(--color-study); }
+
+    /* Todo List */
+    .todo-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    /* Todo Item */
+    .todo-item {
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-left: 4px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .todo-item[data-category="work"]     { border-left-color: var(--color-work); }
+    .todo-item[data-category="personal"] { border-left-color: var(--color-personal); }
+    .todo-item[data-category="study"]    { border-left-color: var(--color-study); }
+
+    .todo-item input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
+
+    .todo-item .todo-text {
+      flex: 1;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .todo-item .todo-text[title] { cursor: text; }
+
+    .todo-item .edit-input {
+      flex: 1;
+      padding: 4px 8px;
+      border: 1px solid var(--color-work);
+      border-radius: 4px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .category-badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .todo-item[data-category="work"]     .category-badge { background: #e8f1fb; color: var(--color-work); }
+    .todo-item[data-category="personal"] .category-badge { background: #fdf0ea; color: var(--color-personal); }
+    .todo-item[data-category="study"]    .category-badge { background: #eaf5f0; color: var(--color-study); }
+
+    .edit-btn, .delete-btn {
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--color-border);
+      background: white;
+      font-size: 0.78rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .edit-btn:hover   { border-color: var(--color-work);     color: var(--color-work); }
+    .delete-btn:hover { border-color: #e05555; color: #e05555; }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--color-text-muted);
+      font-size: 0.9rem;
+      background: var(--color-card);
+      border-radius: var(--radius);
+      border: 1px dashed var(--color-border);
+    }
+
+    /* Done State */
+    .todo-item.done { opacity: 0.5; }
+    .todo-item.done .todo-text { text-decoration: line-through; color: var(--color-text-muted); }
+
+    /* Auto-detect hint */
+    .auto-hint {
+      width: 100%;
+      font-size: 0.8rem;
+      color: var(--color-text-muted);
+      display: none;
+      padding-top: 6px;
+    }
+
+    .auto-hint.visible { display: flex; align-items: center; gap: 6px; }
+
+    .auto-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .auto-hint[data-cat="work"]     .auto-tag { background: #e8f1fb; color: var(--color-work); }
+    .auto-hint[data-cat="personal"] .auto-tag { background: #fdf0ea; color: var(--color-personal); }
+    .auto-hint[data-cat="study"]    .auto-tag { background: #eaf5f0; color: var(--color-study); }
+
+    .input-area select.auto-on { font-weight: 600; }
+
+    /* Date input */
+    .input-area input[type="date"] {
+      padding: 10px 8px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      background: white;
+      cursor: pointer;
+      outline: none;
+      color: var(--color-text);
+      flex-shrink: 0;
+    }
+
+    .input-area input[type="date"]:focus { border-color: var(--color-work); }
+
+    /* Todo body & meta */
+    .todo-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .todo-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.73rem;
+      color: var(--color-text-muted);
+    }
+
+    /* Due date badge */
+    .due-badge {
+      padding: 2px 9px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .due-badge.due-normal { background: #eef2ff; color: #4466cc; }
+    .due-badge.due-soon   { background: #fff8e6; color: #b07700; }
+    .due-badge.due-today  { background: #fff0e6; color: #cc5500; }
+    .due-badge.overdue    { background: #ffeaea; color: #cc2222; }
+
+    .todo-item.overdue:not(.done) { border-left-color: #e05555; }
+
+    /* Mobile */
+    @media (max-width: 375px) {
+      header h1 { font-size: 1.5rem; }
+
+      .input-area { flex-direction: column; }
+      .input-area input[type="text"],
+      .input-area input[type="date"],
+      .input-area select,
+      .input-area button { width: 100%; }
+
+      .filter-tabs { flex-wrap: wrap; gap: 4px; }
+      .filter-tabs button { padding: 6px 10px; font-size: 0.8rem; }
+      .clear-done-btn { margin-left: 0; }
+
+      .todo-item { flex-wrap: wrap; gap: 8px; }
+      .todo-item .todo-body { min-width: 0; word-break: break-word; }
+      .todo-item .todo-text { word-break: break-word; }
+      .category-badge { order: -1; }
+      .edit-btn, .delete-btn { padding: 3px 8px; font-size: 0.75rem; }
+
+      .progress-categories { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <h1>Daily Todo</h1>
+    </header>
+
+    <section class="progress-area">
+      <p class="progress-summary" id="progress-summary">오늘 0개 완료 · 0%</p>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-categories">
+        <div class="progress-cat" data-cat="work">
+          <div class="progress-cat-label"><span>업무</span><span id="work-count">0/0</span></div>
+          <div class="progress-cat-bar-wrap"><div class="progress-cat-bar-fill" id="work-bar" style="width:0%"></div></div>
+        </div>
+        <div class="progress-cat" data-cat="personal">
+          <div class="progress-cat-label"><span>개인</span><span id="personal-count">0/0</span></div>
+          <div class="progress-cat-bar-wrap"><div class="progress-cat-bar-fill" id="personal-bar" style="width:0%"></div></div>
+        </div>
+        <div class="progress-cat" data-cat="study">
+          <div class="progress-cat-label"><span>공부</span><span id="study-count">0/0</span></div>
+          <div class="progress-cat-bar-wrap"><div class="progress-cat-bar-fill" id="study-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="input-area">
+      <input type="text" placeholder="할 일을 입력하세요" maxlength="200" aria-label="할 일 입력">
+      <select>
+        <option value="work">업무</option>
+        <option value="personal">개인</option>
+        <option value="study">공부</option>
+      </select>
+      <button type="button">추가</button>
+      <input type="date" id="due-date-input" title="마감일 (선택)">
+      <div id="auto-hint" class="auto-hint">자동 감지:<span class="auto-tag"></span></div>
+    </section>
+
+    <nav class="filter-tabs">
+      <button class="active" data-filter="all">전체</button>
+      <button data-filter="work">업무</button>
+      <button data-filter="personal">개인</button>
+      <button data-filter="study">공부</button>
+    </nav>
+
+    <div class="actions-row">
+      <button id="clear-done-btn" class="clear-done-btn" style="display:none">완료 항목 삭제</button>
+      <button id="export-btn" class="export-btn">내보내기</button>
+      <button id="import-btn" class="import-btn">불러오기</button>
+    </div>
+    <input type="file" id="import-file" accept=".json" style="display:none">
+
+    <ul class="todo-list"></ul>
+
+  </div>
+
+  <script>
+    const LABEL = { work: '업무', personal: '개인', study: '공부' };
+
+    const KEYWORDS = {
+      work: [
+        '회의', '보고서', '프레젠테이션', '발표', '제안서', '계약', '고객', '미팅',
+        '프로젝트', '기획', '결재', '출장', '업무', '회사', '메일', '이메일',
+        '납기', '마감', '업체', '거래처', '기획서',
+        'report', 'meeting', 'presentation', 'project', 'email', 'deadline', 'client'
+      ],
+      study: [
+        '공부', '스터디', '강의', '수업', '인강', '과제', '시험', '책', '독서',
+        '논문', '자격증', '알고리즘', '코딩', '개발', '프로그래밍', '영어', '수학',
+        '학습', '복습',
+        'lecture', 'study', 'exam', 'assignment', 'coding', 'programming', 'algorithm', 'book'
+      ],
+      personal: [
+        '장보기', '쇼핑', '청소', '빨래', '요리', '밥', '식사', '운동', '헬스',
+        '병원', '약속', '친구', '가족', '여행', '휴가', '취미', '영화', '드라마',
+        '산책', '개인', '외출',
+        'gym', 'shopping', 'cleaning', 'cooking', 'family', 'friend', 'travel', 'movie'
+      ]
+    };
+
+    function detectCategory(text) {
+      const lower = text.toLowerCase();
+      for (const [cat, kws] of Object.entries(KEYWORDS)) {
+        if (kws.some(kw => lower.includes(kw))) return cat;
+      }
+      return null;
+    }
+
+    // ── 날짜 유틸 ─────────────────────────────────────────────
+
+    function formatCreatedDate(ts) {
+      const d = new Date(ts);
+      return `${d.getMonth() + 1}/${d.getDate()}`;
+    }
+
+    function formatDueDate(str) {
+      const [, m, d] = str.split('-').map(Number);
+      return `${m}/${d}`;
+    }
+
+    function getDueStatus(dueDateStr) {
+      if (!dueDateStr) return null;
+      const [y, m, d] = dueDateStr.split('-').map(Number);
+      const due = new Date(y, m - 1, d);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const diff = Math.round((due - today) / 86400000);
+      if (diff < 0)   return { label: `D+${-diff}`, cls: 'overdue' };
+      if (diff === 0) return { label: '오늘 마감',  cls: 'due-today' };
+      if (diff <= 3)  return { label: `D-${diff}`,  cls: 'due-soon' };
+      return { label: formatDueDate(dueDateStr), cls: 'due-normal' };
+    }
+
+    // ── 데이터 레이어 ──────────────────────────────────────────
+
+    function loadTodos() {
+      try { return JSON.parse(localStorage.getItem('todos')) ?? []; }
+      catch { return []; }
+    }
+
+    function saveTodos(todos) {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    function addTodo(text, category, dueDate) {
+      const todos = loadTodos();
+      const todo = { id: crypto.randomUUID(), text, category, done: false, createdAt: Date.now() };
+      if (dueDate) todo.dueDate = dueDate;
+      todos.unshift(todo);
+      saveTodos(todos);
+    }
+
+    function toggleTodo(id) {
+      const todos = loadTodos();
+      const todo = todos.find(t => t.id === id);
+      if (todo) todo.done = !todo.done;
+      saveTodos(todos);
+    }
+
+    function deleteTodo(id) {
+      saveTodos(loadTodos().filter(t => t.id !== id));
+    }
+
+    function updateTodo(id, newText) {
+      const todos = loadTodos();
+      const todo = todos.find(t => t.id === id);
+      if (todo) todo.text = newText;
+      saveTodos(todos);
+    }
+
+    // ── 진행률 ────────────────────────────────────────────────
+
+    function updateProgress() {
+      const todos = loadTodos();
+      const total = todos.length;
+      const done  = todos.filter(t => t.done).length;
+      const pct   = total === 0 ? 0 : Math.round(done / total * 100);
+
+      document.getElementById('progress-summary').textContent = `오늘 ${done}개 완료 · ${pct}%`;
+      document.getElementById('progress-fill').style.width = pct + '%';
+
+      ['work', 'personal', 'study'].forEach(cat => {
+        const catTodos = todos.filter(t => t.category === cat);
+        const catTotal = catTodos.length;
+        const catDone  = catTodos.filter(t => t.done).length;
+        const catPct   = catTotal === 0 ? 0 : Math.round(catDone / catTotal * 100);
+        document.getElementById(`${cat}-count`).textContent = `${catDone}/${catTotal}`;
+        document.getElementById(`${cat}-bar`).style.width = catPct + '%';
+      });
+    }
+
+    // ── 렌더 ──────────────────────────────────────────────────
+
+    const todoList = document.querySelector('.todo-list');
+    let currentFilter = 'all';
+
+    function renderTodos() {
+      const todos = loadTodos();
+      const filtered = currentFilter === 'all'
+        ? todos
+        : todos.filter(t => t.category === currentFilter);
+
+      if (filtered.length === 0) {
+        const msg = currentFilter === 'all'
+          ? '아직 할 일이 없습니다. 새로운 할 일을 추가해보세요.'
+          : `${LABEL[currentFilter]}에 해당하는 할 일이 없습니다.`;
+        todoList.innerHTML = `<li class="empty-state">${msg}</li>`;
+        updateProgress();
+        updateClearDoneBtn();
+        return;
+      }
+
+      todoList.innerHTML = filtered.map(todo => {
+        const ds = getDueStatus(todo.dueDate);
+        return `
+        <li class="todo-item${todo.done ? ' done' : ''}${ds && !todo.done ? ' ' + ds.cls : ''}" data-category="${todo.category}" data-id="${todo.id}">
+          <input type="checkbox"${todo.done ? ' checked' : ''} aria-label="${todo.text} 완료 체크">
+          <div class="todo-body">
+            <span class="todo-text" title="더블클릭하여 수정">${todo.text}</span>
+            <div class="todo-meta">
+              <span>등록 ${formatCreatedDate(todo.createdAt)}</span>
+              ${todo.dueDate ? `<span>·</span><span>마감 ${formatDueDate(todo.dueDate)}</span>` : ''}
+            </div>
+          </div>
+          ${ds && !todo.done ? `<span class="due-badge ${ds.cls}">${ds.label}</span>` : ''}
+          <span class="category-badge">${LABEL[todo.category]}</span>
+          <button class="edit-btn" title="수정">수정</button>
+          <button class="delete-btn" title="삭제">삭제</button>
+        </li>
+      `}).join('');
+
+      updateProgress();
+      updateClearDoneBtn();
+    }
+
+    // ── 인라인 수정 ────────────────────────────────────────────
+
+    function startEdit(li, id, currentText) {
+      const textSpan = li.querySelector('.todo-text');
+      const editInput = document.createElement('input');
+      editInput.type = 'text';
+      editInput.className = 'edit-input';
+      editInput.value = currentText;
+      editInput.maxLength = 200;
+
+      textSpan.replaceWith(editInput);
+      editInput.focus();
+      editInput.select();
+
+      let committed = false;
+
+      function commit() {
+        if (committed) return;
+        committed = true;
+        const newText = editInput.value.trim();
+        if (newText && newText !== currentText) updateTodo(id, newText);
+        renderTodos();
+      }
+
+      function cancel() {
+        if (committed) return;
+        committed = true;
+        renderTodos();
+      }
+
+      editInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter')  commit();
+        if (e.key === 'Escape') cancel();
+      });
+      editInput.addEventListener('blur', commit);
+    }
+
+    // ── 이벤트 위임 ────────────────────────────────────────────
+
+    todoList.addEventListener('change', e => {
+      if (e.target.type !== 'checkbox') return;
+      const li = e.target.closest('.todo-item');
+      toggleTodo(li.dataset.id);
+      renderTodos();
+    });
+
+    todoList.addEventListener('click', e => {
+      const li = e.target.closest('.todo-item');
+      if (!li) return;
+      const id = li.dataset.id;
+
+      if (e.target.classList.contains('delete-btn')) {
+        deleteTodo(id);
+        renderTodos();
+        return;
+      }
+
+      if (e.target.classList.contains('edit-btn')) {
+        if (li.classList.contains('done')) return;
+        startEdit(li, id, li.querySelector('.todo-text').textContent);
+      }
+    });
+
+    todoList.addEventListener('dblclick', e => {
+      if (!e.target.classList.contains('todo-text')) return;
+      const li = e.target.closest('.todo-item');
+      if (li.classList.contains('done')) return;
+      startEdit(li, li.dataset.id, e.target.textContent);
+    });
+
+    // ── 완료 일괄 삭제 ────────────────────────────────────────────
+
+    const clearDoneBtn = document.getElementById('clear-done-btn');
+
+    function updateClearDoneBtn() {
+      const hasDone = loadTodos().some(t => t.done);
+      clearDoneBtn.style.display = hasDone ? '' : 'none';
+    }
+
+    clearDoneBtn.addEventListener('click', () => {
+      saveTodos(loadTodos().filter(t => !t.done));
+      renderTodos();
+    });
+
+    // ── 내보내기 ──────────────────────────────────────────────
+
+    document.getElementById('export-btn').addEventListener('click', () => {
+      const jsonString = JSON.stringify(loadTodos(), null, 2);
+      const date = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `todo-backup-${date}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // ── 불러오기 ──────────────────────────────────────────────
+
+    const importFile = document.getElementById('import-file');
+
+    document.getElementById('import-btn').addEventListener('click', () => {
+      importFile.value = '';
+      importFile.click();
+    });
+
+    importFile.addEventListener('change', () => {
+      const file = importFile.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error();
+
+          const REQUIRED = ['id', 'text', 'category', 'done', 'createdAt'];
+          const valid = parsed.filter(item =>
+            item && typeof item === 'object' && REQUIRED.every(k => k in item)
+          );
+
+          if (valid.length === 0 && parsed.length > 0) {
+            alert('올바른 Todo 백업 파일이 아닙니다.');
+            return;
+          }
+
+          const existing = loadTodos();
+          const existingIds = new Set(existing.map(t => t.id));
+          const merged = [...existing, ...valid.filter(t => !existingIds.has(t.id))];
+          saveTodos(merged);
+          renderTodos();
+          alert(`${valid.filter(t => !existingIds.has(t.id)).length}개 항목을 불러왔습니다.`);
+        } catch {
+          alert('올바른 Todo 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // ── 추가 폼 ────────────────────────────────────────────────
+
+    const input        = document.querySelector('.input-area input[type="text"]');
+    const select       = document.querySelector('.input-area select');
+    const addBtn       = document.querySelector('.input-area button');
+    const dueDateInput = document.getElementById('due-date-input');
+    const filterBtns   = document.querySelectorAll('.filter-tabs button[data-filter]');
+    const autoHint     = document.getElementById('auto-hint');
+
+    let autoMode = true;
+
+    function setAutoHint(cat) {
+      if (!cat) {
+        autoHint.classList.remove('visible');
+        autoHint.removeAttribute('data-cat');
+        select.classList.remove('auto-on');
+        return;
+      }
+      autoHint.classList.add('visible');
+      autoHint.setAttribute('data-cat', cat);
+      autoHint.querySelector('.auto-tag').textContent = LABEL[cat];
+      select.classList.add('auto-on');
+    }
+
+    input.addEventListener('input', () => {
+      const text = input.value.trim();
+      if (!text) { autoMode = true; setAutoHint(null); return; }
+      if (!autoMode) return;
+      const cat = detectCategory(text);
+      if (cat) { select.value = cat; setAutoHint(cat); }
+      else { setAutoHint(null); }
+    });
+
+    select.addEventListener('change', () => {
+      autoMode = false;
+      setAutoHint(null);
+    });
+
+    function handleAdd() {
+      const text = input.value.trim();
+      if (!text) return;
+      addTodo(text, select.value, dueDateInput.value || null);
+      input.value = '';
+      dueDateInput.value = '';
+      autoMode = true;
+      setAutoHint(null);
+      input.focus();
+      renderTodos();
+    }
+
+    addBtn.addEventListener('click', handleAdd);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') handleAdd(); });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderTodos();
+      });
+    });
+
+    // ── 초기화 ─────────────────────────────────────────────────
+
+    document.addEventListener('DOMContentLoaded', renderTodos);
+  </script>
+</body>
+</html>
